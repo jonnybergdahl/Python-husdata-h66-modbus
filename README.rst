@@ -83,7 +83,12 @@ In Home Assistant, pass the unit from ``async_get_unit`` instead:
 
 ``async_update()`` reads all registers in three requests and returns an
 ``UpdateReport``. It raises ``ModbusConnectionError`` or
-``ModbusTimeoutError`` when the gateway cannot be reached.
+``ModbusTimeoutError`` when the gateway cannot be reached. With the
+``husdata_h66`` logger at ``DEBUG``, it logs the values that changed in
+each update on one line, with each register’s space and address, for
+example ``Changed: heat_curve_parallel (holding 17) 0.5 -> 50.0``. The
+``tmodbus.raw_traffic`` logger shows the raw frames in hex when you use
+the tmodbus backend.
 
 ``async_set()`` takes the value in the register’s own unit and checks it
 against the register’s range and step. It raises ``ValueError`` for an
