@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
@@ -26,6 +27,8 @@ from .registers import (
 if TYPE_CHECKING:
     from modbus_connection import ModbusUnit
     from modbus_connection.model import Range, RegisterField
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _validator(register: Register) -> Any:
@@ -127,8 +130,33 @@ class HusdataH66(Device):
 
         Raises ``ModbusConnectionError`` or ``ModbusTimeoutError`` when the
         gateway cannot be reached; other Modbus errors land in the report.
+
+        With debug logging on, logs the values that changed since the last
+        update in one line, so a value the H66 reports wrong for a single
+        read stands out together with whatever else changed in that read.
         """
-        return await self.async_poll(("heat_pump",))
+        if not _LOGGER.isEnabledFor(logging.DEBUG):
+            return await self.async_poll(("heat_pump",))
+        previous = self.heat_pump.values  # already a copy
+        report = await self.async_poll(("heat_pump",))
+        self._log_changes(previous)
+        return report
+
+    def _log_changes(self, previous: dict[str, Any]) -> None:
+        """Log the values that differ from ``previous`` at debug level."""
+        current = self.heat_pump.values
+        changes = [
+            f"{key} ({register.space} {register.address}) "
+            f"{previous.get(key)!r} -> {current.get(key)!r}"
+            for key, register in self.registers.items()
+            if key in current and current.get(key) != previous.get(key)
+        ]
+        if not changes:
+            _LOGGER.debug("No values changed")
+        elif not previous:
+            _LOGGER.debug("First read: %s", ", ".join(changes))
+        else:
+            _LOGGER.debug("Changed: %s", ", ".join(changes))
 
     @property
     def values(self) -> dict[str, Any]:

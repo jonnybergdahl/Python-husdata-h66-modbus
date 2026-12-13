@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from modbus_connection import ModbusConnectionError
 from modbus_connection.mock import MockModbusUnit, WriteEvent
@@ -59,6 +61,37 @@ async def test_negative_values_are_signed(unit: MockModbusUnit) -> None:
 
     assert device.get("outdoor") == -12.5
     assert device.get("heat_curve_parallel") == -2.0
+
+
+async def test_debug_log_shows_changed_values(
+    unit: MockModbusUnit, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="husdata_h66")
+    device = HusdataH66(unit)
+
+    await device.async_update()
+    assert "First read: " in caplog.text
+    assert "heat_curve_parallel (holding 17) None -> 1.5" in caplog.text
+
+    caplog.clear()
+    await device.async_update()
+    assert caplog.messages == ["No values changed"]
+
+    caplog.clear()
+    unit.holding[17] = 500  # the H66 reports 50.0 for one read
+    await device.async_update()
+    assert caplog.messages == ["Changed: heat_curve_parallel (holding 17) 1.5 -> 50.0"]
+
+
+async def test_no_change_log_without_debug(
+    unit: MockModbusUnit, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="husdata_h66")
+    device = HusdataH66(unit)
+
+    await device.async_update()
+
+    assert not caplog.records
 
 
 async def test_reads_follow_h66_limits(unit: MockModbusUnit) -> None:
