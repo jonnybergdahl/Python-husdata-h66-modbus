@@ -224,3 +224,6 @@ __marimo__/
 .idea
 
 uv.lock
+
+# Generated from README.md by build.sh (pandoc), for the Sphinx docs
+README.rst
