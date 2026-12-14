@@ -204,6 +204,15 @@ KNOWN_VARIABLES: dict[str, _Known] = {
     ),
     # Writing 0 resets an alarm: the heat pump turns off for 10 s and back on.
     "12F2": _Known(key="alarm_reset", minimum=0, maximum=1, step=1),
+    # The H66's EXT ports, through Husdata's EXT cable. They show up on the
+    # H66 web page when EXP_PORT is set to EXT in its Config menu, as Hold
+    # registers before Power consumption, which moves the registers after
+    # them (seen on firmware 360801 with a Rego 600). 1 is active. What an
+    # active port does is set in the heat pump: on a Rego 600, service menu
+    # 5.7 makes its one EXT input block the additional heater, the compressor
+    # or hot water. Not in Husdata's variable list; unlike 1233 they read back.
+    "12FA": _Known(key="ext_port_1", minimum=0, maximum=1, step=1),
+    "12FB": _Known(key="ext_port_2", minimum=0, maximum=1, step=1),
 }
 
 ALARM_CODES: dict[int, str] = {

@@ -163,6 +163,10 @@ The meanings and ranges come from Husdata's [variable list for Rego 600/637](htt
 
 Not yet verified: `room_sensor_influence` is read unscaled because the H66 web page shows it that way.
 
+### EXT ports
+
+With Husdata's EXT cable and **EXP_PORT** set to **EXT** in the H66 **Config** menu, the web page gets two more Hold registers, `12FA` (`ext_port_1`) and `12FB` (`ext_port_2`), before Power consumption, which moves the registers after them. They are on/off, 1 is active, and they read back. What an active port does is set in the heat pump: on a Rego 600, service menu 5.7 makes its EXT input block the additional heater, the compressor or hot water. They aren't in Husdata's variable list; Husdata warns that EXT on a Rego 600 can behave unpredictably, depending on other settings and the Rego version.
+
 ### Alarm codes
 
 | Code | Alarm |

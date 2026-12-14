@@ -74,6 +74,37 @@ def test_parse_registers_handles_moved_and_custom_registers() -> None:
     assert custom.scale == 0.1
 
 
+def test_parse_registers_with_ext_ports(home_page: str) -> None:
+    # EXP_PORT set to EXT: two Hold registers before Power consumption.
+    page = home_page.replace(
+        "<td>&nbsp;CFAA</td><td>40&nbsp;Input</td>",
+        "<td>&nbsp;<a href='?id=40'><span class='setting' title='Setting between:"
+        " 0 and 1'>12FA</span></a></td><td>40&nbsp;Hold</td><td>EXT control Port 1"
+        "</td><td>0&nbsp;</td></tr><tr bgcolor='#b3b3b3'><td>&nbsp;<a href='?id=41'>"
+        "<span class='setting' title='Setting between: 0 and 1'>12FB</span></a>"
+        "</td><td>41&nbsp;Hold</td><td>EXT control Port 2</td><td>0&nbsp;</td></tr>"
+        "<tr bgcolor='#FFFFFF'><td>&nbsp;CFAA</td><td>42&nbsp;Input</td>",
+    ).replace(
+        "<td>&nbsp;5FAB</td><td>41&nbsp;Input</td>",
+        "<td>&nbsp;5FAB</td><td>43&nbsp;Input</td>",
+    )
+    registers = {r.key: r for r in parse_registers(page)}
+
+    for key, variable_id, address in (
+        ("ext_port_1", "12FA", 40),
+        ("ext_port_2", "12FB", 41),
+    ):
+        port = registers[key]
+        assert port.variable_id == variable_id
+        assert port.address == address
+        assert port.writable
+        assert not port.write_only
+        assert port.kind is VariableKind.STATUS
+        assert (port.minimum, port.maximum, port.step) == (0, 1, 1)
+    assert registers["power_consumption"].address == 42
+    assert registers["accumulated_consumption"].address == 43
+
+
 def test_parse_registers_without_table() -> None:
     with pytest.raises(ValueError):
         parse_registers("<html><body>Login</body></html>")
